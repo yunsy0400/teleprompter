@@ -64,6 +64,9 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:0}
   <div class="seg" role="group" aria-label="走字方式">
     <button id="mAuto">自动滚动</button><button id="mStep">点一下，下一段</button>
   </div>
+  <div class="seg" role="group" aria-label="字幕样式">
+    <button data-look="fix">定点短句</button><button data-look="narrow">窄列</button><button data-look="full">整行</button>
+  </div>
   <div class="seg" id="paceSeg" role="group" aria-label="速度怎么定">
     <button id="pRate">按语速</button><button id="pTime">按时长</button>
   </div>
@@ -94,6 +97,12 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:0}
 #stage.step #roll p{opacity:.38}#stage.step #roll p.on{opacity:1}
 #guide{position:absolute;left:5px;width:0;height:0;border:7px solid transparent;border-left:10px solid var(--red);border-right:0}
 #roll span{transition:opacity .2s}#roll span.past{opacity:.42}#stage.step #roll span.past{opacity:1}
+#stage.narrow #roll{left:50%;right:auto;width:7.4em;margin-left:-3.7em;padding:0}#stage.narrow #roll span.past{opacity:1}
+#stage.narrow.left #roll{left:calc(24px + var(--sl));margin-left:0;padding:0}#stage.narrow.right #roll{left:auto;right:calc(16px + var(--sr));margin-left:0;padding:0}
+#fix{position:absolute;left:0;right:0;text-align:center;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000;line-height:1.3}
+#fix small{display:block;font-size:.6em;font-weight:600;opacity:.5;min-height:1.3em}
+#stage.left #fix{text-align:left;padding-left:calc(18px + var(--sl))}#stage.right #fix{text-align:right;padding-right:calc(18px + var(--sr))}
+#stage.fix #roll{visibility:hidden}
 #bead{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
 #grip{position:absolute;left:0;right:0;top:var(--h,38%);height:32px;margin-top:-10px;display:grid;place-items:center;touch-action:none;cursor:ns-resize}
 #grip::before{content:"";width:52px;height:5px;border-radius:3px;background:#fff;opacity:.8}
@@ -104,7 +113,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:0}
 #stage.left #bar{left:44%}#stage.right #bar{right:44%}
 #bar button{background:rgba(30,30,30,.78);color:#fff;font-size:15px;padding:0 12px}
 .fine,.keys{display:flex;justify-content:center;align-items:center;gap:8px}
-.fine span{font-size:14px;min-width:4.6em;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.fine{gap:6px}.fine span{font-size:14px;min-width:4.4em;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
 .keys>button{flex:1;max-width:120px}
 #bar #rec{flex:none;width:72px;height:72px;padding:0;border-radius:50%;background:none;border:4px solid #fff;display:grid;place-items:center}
 #rec i{width:54px;height:54px;border-radius:50%;background:var(--red);transition:.15s}
@@ -116,14 +125,14 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:0}
 </style>
 <section id="stage" hidden aria-label="拍摄">
   <video id="view" playsinline muted autoplay></video>
-  <div id="panel"><div id="roll"></div><div id="guide"></div><div id="bead"></div></div>
+  <div id="panel"><div id="roll"></div><div id="fix"><span></span><small></small></div><div id="guide"></div><div id="bead"></div></div>
   <div id="grip" aria-label="拖动调整字幕区高度"></div>
   <div id="big" hidden></div>
   <div id="bar">
     <div id="clock"></div>
     <div class="fine">
       <button id="aDn" aria-label="字号减小">字小</button><button id="aUp" aria-label="字号增大">字大</button>
-      <button id="sDn">慢</button><span id="sNow"></span><button id="sUp">快</button>
+      <button id="lookB" aria-label="切换字幕样式">定点</button><button id="sDn">慢</button><span id="sNow"></span><button id="sUp">快</button>
     </div>
     <div class="keys">
       <button id="exit">退出</button><button id="top">回开头</button>
@@ -153,13 +162,13 @@ const store = {
   get(k, d){ try { return JSON.parse(localStorage.getItem('tp.' + k)) ?? d } catch { return d } },
   set(k, v){ try { localStorage.setItem('tp.' + k, JSON.stringify(v)) } catch {} }
 };
-const SAMPLE = '这是一段示例，可以直接删掉换成你的稿子。\n\n点下面的“开镜头录像”，字幕会出现在屏幕最上方，紧挨着前置摄像头。\n\n读的时候看红色箭头指着的那一行，眼睛就几乎正对镜头。\n\n字幕走得太快，就点一下字幕暂停；再点一下继续。用手指上下拖，可以随时调整位置。\n\n录完以后会先回放，满意再保存。';
+const SAMPLE = '这是一段示例，可以直接删掉换成你的稿子。\n\n点下面的“开镜头录像”，字幕会出现在屏幕最上方，紧挨着前置摄像头。\n\n字幕默认一次只出一小句，停在镜头正下方，眼睛不用左右移动。想看到更多字，可以换成“窄列”或“整行”。\n\n字幕走得太快，就点一下字幕暂停；再点一下继续。用手指上下拖，可以往回或往后找。\n\n录完以后会先回放，满意再保存。';
 
 /* ---------- 稿子 ---------- */
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let list = store.get('list', null) || [{ id: newId(), text: SAMPLE, updated: 0 }];
 let cur = store.get('cur', list[0].id);
-const set = Object.assign({ speed: 270, size: 30, mode: 'auto', h: 38, pace: 'rate' }, store.get('set', {}));
+const set = Object.assign({ speed: 270, size: 30, mode: 'auto', h: 38, pace: 'rate', look: 'fix' }, store.get('set', {}));
 if (!set.v) { set.v = 2; if (store.get('set', null)) set.speed = Math.max(120, Math.min(420, Math.round(set.speed * .135) * 10)) }
 const now = () => list.find(s => s.id === cur) || list[0];
 const title = s => (s.text.trim().split('\n')[0] || '空白稿').slice(0, 24);
@@ -217,6 +226,37 @@ let doc = analyse('');
 const natural = () => Math.max(5, Math.round(total(doc, 1)));
 const goal = () => now().goal || natural();
 const pace = () => !doc.toks.length ? 1 : set.pace === 'time' ? solve(doc, goal()) : NAT / set.speed;
+const look = () => set.mode === 'step' && set.look === 'fix' ? 'narrow' : set.look;
+/* 切短句：先按标点断开，长句再按词的边界切成差不多长的几段，不拆词，“的、了”这类字跟着前一个词 */
+const MAX = 6.5, wide = x => [...x].reduce((a, c) => a + (/[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(c) ? 1 : /[\u3000-\u303f\uff00-\uffef“”‘’…—]/.test(c) ? .5 : /[A-Z]/.test(c) ? .68 : .53), 0);
+const seg = window.Intl?.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+function chunks(d){
+  const out = []; let id = 0;
+  for (const list of d.paras) {
+    const row = list.map(k => k.s).join(''), cut = seg ? new Set([...seg.segment(row)].map(x => x.index)) : null;
+    const atoms = []; let off = 0, open = false;
+    for (const k of list) {
+      const start = off, last = atoms.at(-1); off += k.s.length;
+      const mark = !k.blank && !k.sp, opener = mark && /[“‘（(《「【\[]/.test(k.s);
+      if (last && (k.blank || open || mark && !opener || !opener && (cut && !cut.has(start) || /^[的了吗呢吧啊着过得地们]$/.test(k.s) && !last.hard))) { last.s += k.s; if (mark && PAUSE[k.s] >= .3 && k.pa) last.hard = true }
+      else atoms.push({ s: k.s, i: id, hard: false });
+      open = opener || open && k.blank; if (!k.blank) id++;
+    }
+    let part = [];
+    const flush = () => {
+      if (!part.length) return;
+      for (const a of part) a.w = wide(a.s.trim()) + (/\s$/.test(a.s) ? .25 : 0);
+      const W = part.reduce((x, a) => x + a.w, 0); const max = /[A-Za-z]{2}/.test(part.map(a => a.s).join('')) && !/[\u3400-\u9fff]/.test(part.map(a => a.s).join('')) ? 9 : MAX; let left = Math.ceil(W / max), aim = W / left, c = null;
+      for (const a of part) {
+        if (c && (c.w + a.w > max || left > 1 && c.w + a.w / 2 > aim)) { out.push(c); c = null; left-- }
+        c ? (c.s += a.s, c.w += a.w) : c = { s: a.s, i: a.i, w: a.w };
+      }
+      out.push(c); part = [];
+    };
+    for (const a of atoms) { part.push(a); if (a.hard) flush() } flush();
+  }
+  return out;
+}
 const rate = a => doc.zh ? Math.round(NAT / a) + ' 字/分' : Math.round(NATW / a) + ' 词/分';
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
 const say = x => { x = Math.round(x); const m = Math.floor(x / 60), c = x % 60; return (m ? m + ' 分' : '') + (m && c ? ' ' : '') + (c || !m ? c + ' 秒' : '') };
@@ -233,6 +273,8 @@ function drawInfo(){
   $('sNow').textContent = byTime ? '共 ' + mmss(goal()) : rate(NAT / set.speed);
   $('mAuto').setAttribute('aria-pressed', auto); $('mStep').setAttribute('aria-pressed', !auto);
   $('pRate').setAttribute('aria-pressed', set.pace === 'rate'); $('pTime').setAttribute('aria-pressed', set.pace === 'time');
+  document.querySelectorAll('[data-look]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.look === look()); b.hidden = b.dataset.look === 'fix' && !auto });
+  $('lookB').textContent = LOOKS[look()];
   $('paceSeg').hidden = !auto; $('goal').hidden = !byTime; $('speedRow').hidden = !auto || byTime;
   const g = goal();
   if (document.activeElement !== $('gM')) $('gM').value = Math.floor(g / 60);
@@ -269,6 +311,9 @@ $('speed').addEventListener('input', e => { set.speed = +e.target.value; drawInf
 $('size').addEventListener('input', e => { set.size = +e.target.value; drawInfo(); keep() });
 $('mAuto').addEventListener('click', () => { set.mode = 'auto'; drawInfo(); keep() });
 $('mStep').addEventListener('click', () => { set.mode = 'step'; drawInfo(); keep() });
+const LOOKS = { fix: '定点', narrow: '窄列', full: '整行' };
+const setLook = v => { set.look = v; keep(); if ($('stage').hidden) drawInfo(); else measure() };
+document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => setLook(b.dataset.look)));
 $('pRate').addEventListener('click', () => { set.pace = 'rate'; drawInfo(); keep() });
 $('pTime').addEventListener('click', () => { set.pace = 'time'; drawInfo(); keep() });
 const setGoal = x => { now().goal = x === null ? undefined : Math.max(5, Math.min(5999, Math.round(x))); drawInfo(); keep() };
@@ -284,10 +329,11 @@ $('goal').querySelector('.chips').append(...[['自然语速', null], ['30 秒', 
 
 /* ---------- 提词 ---------- */
 let safe = 0, pos = 0, running = false, last = 0, step = 0, lh = 40, textH = 1;
-let t = 0, end = 0, at = [], spans = [], kx = [], ky = [], km = [], seen = 0;
+let t = 0, end = 0, at = [], spans = [], cues = [], cue = -1, kx = [], ky = [], km = [], seen = 0;
 const paras = () => [...$('roll').children];
 const viewH = () => $('panel').clientHeight - lead() - 10;
-const lead = () => safe + (set.mode === 'auto' ? lh * (safe ? .3 : .9) : safe ? 4 : 12);
+const aside = () => $('stage').matches('.left,.right') && look() !== 'full';
+const lead = () => aside() ? ($('panel').clientHeight - lh) / 2 : safe + (set.mode === 'auto' ? lh * (safe ? .3 : .9) : safe ? 4 : 12);
 function place(ease){
   pos = Math.max(0, Math.min(pos, Math.max(0, textH - lh)));
   $('roll').style.transition = ease ? 'transform .28s ease-out' : 'none';
@@ -297,6 +343,8 @@ function place(ease){
 function timeline(){
   const a = pace(), b = pauseK(a); let x = 0;
   at = doc.toks.map(k => { const v = x; x += k.sp * a + k.pa * b; return v }); end = x;
+  /* 短句比开口早一点点出现，前面有停顿就再早一些 */
+  for (const q of cues) q.t = q.i ? at[q.i] - .08 - Math.min(.35, doc.toks[q.i - 1].pa * b * .5) : 0;
 }
 /* 位置曲线：每一行念到一半时，这一行正好在箭头处；行与行之间平滑变速 */
 function curve(){
@@ -324,6 +372,13 @@ function timeAt(y){
 function paint(){
   if (set.mode !== 'auto') return;
   let i = seen; while (i < at.length && at[i] + .05 < t) spans[i++].classList.add('past'); while (i > 0 && at[i - 1] + .05 >= t) spans[--i].classList.remove('past'); seen = i;
+  if (look() === 'fix' && cues.length) {
+    let c = Math.max(0, Math.min(cue, cues.length - 1)); while (c + 1 < cues.length && cues[c + 1].t <= t) c++; while (c > 0 && cues[c].t > t) c--;
+    if (c !== cue) {
+      cue = c; const q = cues[c], room = $('panel').clientWidth - 44, [a, b] = $('fix').children;
+      a.textContent = q.s.trim(); a.style.fontSize = Math.min(1, Math.max(.76, 7 / Math.max(q.w, 1)), room / (Math.max(q.w, 1) * set.size)) + 'em'; b.textContent = cues[c + 1]?.s.trim() || '';
+    }
+  }
   $('bead').style.transform = `scaleX(${end ? Math.min(1, t / end) : 0})`; face();
 }
 function face(){
@@ -340,6 +395,13 @@ function measure(){
   safe = parseFloat(getComputedStyle($('panel')).paddingTop) || 0;
   $('roll').style.fontSize = set.size + 'px';
   lh = set.size * 1.42; textH = $('roll').offsetHeight || 1;
+  const L = look(), st = $('stage'), pure = st.classList.contains('pure');
+  st.classList.toggle('fix', L === 'fix'); st.classList.toggle('narrow', L === 'narrow');
+  $('fix').hidden = L !== 'fix'; $('grip').hidden = pure || L === 'fix'; $('guide').hidden = L === 'fix' || set.mode === 'step';
+  st.style.setProperty('--h', pure ? '74%' : L === 'fix' ? safe + set.size * 2.3 + 16 + 'px' : set.h + '%');
+  $('fix').style.fontSize = set.size + 'px'; $('fix').style.top = (aside() ? ($('panel').clientHeight - set.size * 2.08) / 2 : safe + 6) + 'px'; cue = -1;
+  textH = $('roll').offsetHeight || 1;
+  $('guide').style.left = L === 'narrow' ? $('roll').offsetLeft - 17 + 'px' : '';
   $('guide').style.top = lead() + lh / 2 - 7 + 'px';
   if (set.mode === 'step') pos = paras()[step]?.offsetTop || 0; else { curve(); pos = posAt(t) }
   place(); paint(); drawInfo();
@@ -366,7 +428,8 @@ function tick(n){
   if (t >= end) { t = end; return run(false) }
   requestAnimationFrame(tick);
 }
-const nudge = d => { pos += d; place(true); t = timeAt(pos); paint() };
+const hop = d => { cue = Math.max(0, Math.min(cues.length - 1, cue + d)); t = Math.max(0, cues[cue].t); cue = -1; pos = posAt(t); place(); paint() };
+const nudge = d => { if (look() === 'fix') return hop(Math.sign(d)); pos += d; place(true); t = timeAt(pos); paint() };
 function mark(){ paras().forEach((p, i) => p.classList.toggle('on', i === step)) }
 function go(d){
   const ps = paras(), p = ps[step]; if (!p) return;
@@ -382,6 +445,7 @@ $('panel').addEventListener('pointerdown', e => { drag = { y: e.clientY, p: pos,
 $('panel').addEventListener('pointermove', e => {
   if (!drag) return; const d = drag.y - e.clientY;
   if (Math.abs(d) > 8) drag.moved = true;
+  if (drag.moved && look() === 'fix') { const k = Math.trunc((d - (drag.d || 0)) / 28); if (k) { drag.d = (drag.d || 0) + k * 28; hop(k) } return }
   if (drag.moved) { pos = drag.p + d; place(); if (set.mode === 'auto') { t = timeAt(pos); paint() } }
 });
 $('panel').addEventListener('pointerup', () => {
@@ -403,6 +467,7 @@ const faster = d => () => {
 };
 $('sDn').addEventListener('click', faster(-1)); $('sUp').addEventListener('click', faster(1));
 $('top').addEventListener('click', rewind);
+$('lookB').addEventListener('click', () => { const k = set.mode === 'step' ? ['narrow', 'full'] : ['fix', 'narrow', 'full']; setLook(k[(k.indexOf(look()) + 1) % k.length]) });
 $('play').addEventListener('click', hit);
 $('back').addEventListener('click', () => go(-1));
 addEventListener('resize', () => setTimeout(layout, 60));
@@ -432,12 +497,11 @@ function enter(pure){
     for (const k of list) { if (k.blank) { p.append(k.s); continue } const e = document.createElement('span'); e.textContent = k.s; p.append(e); spans.push(e) }
     return p;
   }));
-  t = 0; timeline(); $('bead').hidden = set.mode === 'step';
+  cues = chunks(doc); cue = -1; t = 0; timeline(); $('bead').hidden = set.mode === 'step';
   $('edit').hidden = true; $('done').hidden = true; $('stage').hidden = false;
   $('stage').classList.toggle('pure', pure); $('stage').classList.toggle('step', set.mode === 'step');
-  $('stage').style.setProperty('--h', (pure ? 74 : set.h) + '%');
-  $('grip').hidden = pure; $('rec').hidden = pure; $('view').hidden = pure;
-  $('back').hidden = set.mode !== 'step'; $('sDn').hidden = $('sNow').hidden = $('sUp').hidden = $('guide').hidden = set.mode === 'step';
+  $('rec').hidden = pure; $('view').hidden = pure;
+  $('back').hidden = set.mode !== 'step'; $('sDn').hidden = $('sNow').hidden = $('sUp').hidden = set.mode === 'step';
   pos = 0; step = 0; mark(); run(false); layout(); face();
   navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {});
   return true;
