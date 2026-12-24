@@ -251,7 +251,8 @@ function chunks(d){
         if (c && (c.w + a.w > max || left > 1 && c.w + a.w / 2 > aim)) { out.push(c); c = null; left-- }
         c ? (c.s += a.s, c.w += a.w) : c = { s: a.s, i: a.i, w: a.w };
       }
-      out.push(c); part = [];
+      const p = out.at(-1); if (left < Math.ceil(W / max) && c.w < 3 && p.w + c.w <= max * 1.17) { p.s += c.s; p.w += c.w } else out.push(c);
+      part = [];
     };
     for (const a of atoms) { part.push(a); if (a.hard) flush() } flush();
   }
